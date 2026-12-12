@@ -22,6 +22,7 @@ public class Player {
     private static final Minecraft mc = Minecraft.getInstance();
     private static final Map<UUID, Player> players = new ConcurrentHashMap<>();
     public static Player of(UUID uuid) {
+        if (uuid == null) return null;
         return players.computeIfAbsent(uuid, Player::new);
     }
     public static void reFetchAll() {

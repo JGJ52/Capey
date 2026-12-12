@@ -1,4 +1,5 @@
 .gradle/
-.idea/
+/.idea/
 build/
 run/
+/fletching-table.lock.toml

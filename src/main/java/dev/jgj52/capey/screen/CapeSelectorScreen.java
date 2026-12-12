@@ -5,6 +5,7 @@ import dev.jgj52.capey.util.Cape;
 import dev.jgj52.capey.util.Drawer;
 import dev.jgj52.capey.util.Player;
 import dev.jgj52.screenapi.screen.BetterScreen;
+import dev.jgj52.screenapi.version.VWidget;
 import dev.jgj52.screenapi.widget.PlayerWithCapeWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 import static dev.jgj52.screenapi.version.VScreen.setScreen;
+import static dev.jgj52.screenapi.version.VWidget.setVisible;
 
 public class CapeSelectorScreen extends BetterScreen {
     private static final Minecraft mc = Minecraft.getInstance();
@@ -41,8 +43,8 @@ public class CapeSelectorScreen extends BetterScreen {
         player.reFetch();
 
         boolean isOwn = player.getUUID().equals(cape.getUploader()) && !background;
-        if (edit != null) edit.visible = isOwn;
-        if (delete != null) delete.visible = isOwn;
+        if (edit != null) setVisible(edit, isOwn);
+        if (delete != null) setVisible(delete, isOwn);
     };
 
     @FunctionalInterface
@@ -68,8 +70,8 @@ public class CapeSelectorScreen extends BetterScreen {
     }
 
     @Override
-    public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void render(@NotNull GuiGraphicsExtractor graphics) { int mouseX = graphics.mouseX(); int mouseY = graphics.mouseY(); float a = graphics.partialTicks();
+        super.render(graphics);
 
         Drawer.level(graphics, font, width);
     }
@@ -95,8 +97,8 @@ public class CapeSelectorScreen extends BetterScreen {
                     skinWithCape
             ) {
                 @Override
-                protected void renderPlayer(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-                    super.renderPlayer(graphics, mouseX, mouseY, a);
+                protected void renderPlayer(@NotNull GuiGraphicsExtractor graphics) { int mouseX = graphics.mouseX(); int mouseY = graphics.mouseY(); float a = graphics.partialTicks();
+                    super.renderPlayer(graphics);
 
                     if (selected.get() == cape && !background()) {
                         all.forEach(w -> w.background(false));
@@ -151,7 +153,7 @@ public class CapeSelectorScreen extends BetterScreen {
                         .bounds(width - 130, height - 30, 120, 20)
                         .build()
         );
-        edit.visible = isOwn;
+        setVisible(edit, isOwn);
 
         delete = widget(
                 Button.builder(
@@ -179,6 +181,6 @@ public class CapeSelectorScreen extends BetterScreen {
                         .bounds(10, height - 30, 120, 20)
                         .build()
         );
-        delete.visible = isOwn;
+        setVisible(delete, isOwn);
     }
 }

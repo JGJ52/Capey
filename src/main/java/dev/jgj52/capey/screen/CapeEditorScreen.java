@@ -1,6 +1,7 @@
 package dev.jgj52.capey.screen;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jgj52.capey.util.Cape;
 import dev.jgj52.capey.util.Drawer;
 import dev.jgj52.screenapi.screen.BetterScreen;
@@ -14,7 +15,15 @@ import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+//? if < 26.4 {
+/*import net.minecraft.client.renderer.texture.DynamicTexture;
+*///? } else {
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.*;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+//? }
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
@@ -37,22 +46,37 @@ public class CapeEditorScreen extends BetterScreen {
         void accept(byte[] png, String name, boolean elytra);
     }
 
-    private final NativeImage defaultImage;
+    //? if < 26.4 {
+    /*private DynamicTexture texture;
+     *///? } else {
+    private GpuTexture gpuTexture;
+    private GpuTextureView gpuTextureView;
+    //? }
+
+    private final int W;
+    private final int H;
+    private final NativeImage image;
     private final String defaultName;
     private final boolean defaultElytra;
     private final onSaveI onSaveE;
-    private DynamicTexture texture;
     private Supplier<Integer> colorSupply = () -> 0;
     public CapeEditorScreen(NativeImage defaultImage, String defaultName, boolean defaultElytra, onSaveI onSaveE) {
-        this.defaultImage = defaultImage;
         this.defaultName = defaultName;
         this.defaultElytra = defaultElytra;
         this.onSaveE = onSaveE;
-    }
 
-    protected void clean() {
-        if (texture != null) texture.close();
-        mc.getTextureManager().release(previewId);
+        W = defaultImage.getWidth();
+        H = defaultImage.getHeight();
+
+        NativeImage image = new NativeImage(W, H, false);
+
+        for (int y = 0; y < H; y++) {
+            for (int x = 0; x < W; x++) {
+                image.setPixel(x, y, defaultImage.getPixel(x, y));
+            }
+        }
+
+        this.image = image;
     }
 
     @Override
@@ -61,8 +85,8 @@ public class CapeEditorScreen extends BetterScreen {
     }
 
     @Override
-    public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void render(@NotNull GuiGraphicsExtractor graphics) { int mouseX = graphics.mouseX(); int mouseY = graphics.mouseY(); float a = graphics.partialTicks();
+        super.render(graphics);
 
         graphics.fill(
                 10,
@@ -105,17 +129,6 @@ public class CapeEditorScreen extends BetterScreen {
         );
 
         try {
-            int W = defaultImage.getWidth();
-            int H = defaultImage.getHeight();
-
-            NativeImage image = new NativeImage(W, H, false);
-
-            for (int y = 0; y < H; y++) {
-                for (int x = 0; x < W; x++) {
-                    image.setPixel(x, y, defaultImage.getPixel(x, y));
-                }
-            }
-
             BoardWidget board = widget(new BoardWidget(
                     width / 2 - W * BoardWidget.scale / 2,
                     60,
@@ -123,8 +136,8 @@ public class CapeEditorScreen extends BetterScreen {
                     H
             ) {
                 @Override
-                protected void renderBoard(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-                    super.renderBoard(graphics, mouseX, mouseY, a);
+                protected void renderBoard(@NotNull GuiGraphicsExtractor graphics) { int mouseX = graphics.mouseX(); int mouseY = graphics.mouseY(); float a = graphics.partialTicks();
+                    super.renderBoard(graphics);
 
                     int width = w / 64 * 10;
                     int height = h / 32 * 16;
@@ -187,13 +200,15 @@ public class CapeEditorScreen extends BetterScreen {
 
             board.setPixels(image.getPixels());
 
-            board.onDraw(pixel ->
-                    image.setPixel(
-                            pixel % W,
-                            pixel / W,
-                            board.color()
-                    )
-            );
+            preview();
+            board.onDraw(pixel -> {
+                image.setPixel(
+                        pixel % W,
+                        pixel / W,
+                        board.color()
+                );
+                preview();
+            });
 
             colorSupply = board::color;
 
@@ -288,9 +303,6 @@ public class CapeEditorScreen extends BetterScreen {
                 sliders.forEach(slider -> slider.setValue((double) slider.integer().get() / 255));
             });
 
-            preview(board, W, H);
-            board.onDraw(pixel -> preview(board, W, H));
-
             EditBox name = widget(new EditBox(
                     font,
                     width - 90,
@@ -309,7 +321,6 @@ public class CapeEditorScreen extends BetterScreen {
                                         try {
                                             Path temp = Files.createTempFile("capey", ".png");
                                             image.writeToFile(temp);
-                                            image.close();
 
                                             byte[] png = Files.readAllBytes(temp);
                                             Files.deleteIfExists(temp);
@@ -352,7 +363,7 @@ public class CapeEditorScreen extends BetterScreen {
 
         //? if >=1.21.11 {
         @Override
-                //?}
+        //?}
         public void setValue(double newValue) {
             //? if >=1.21.11 {
             super.setValue(newValue);
@@ -366,18 +377,51 @@ public class CapeEditorScreen extends BetterScreen {
         }
     }
 
-    private void preview(BoardWidget board, int w, int h) {
-        if (texture == null) {
-            texture = new DynamicTexture(() -> "capey:preview", w, h, false);
-            mc.getTextureManager().register(Identifier.fromNamespaceAndPath("capey", "preview"), texture);
-        }
-
-        NativeImage img = texture.getPixels();
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                img.setPixel(x, y, board.getColor(y * w + x));
-            }
+    private void preview() {
+        //? if < 26.4 {
+        /*if (texture == null) {
+            texture = new DynamicTexture(previewId::toString, image);
+            mc.getTextureManager().register(previewId, texture);
         }
         texture.upload();
+        *///? } else {
+        GpuDevice device = RenderSystem.getDevice();
+        if (gpuTexture == null) {
+            gpuTexture = device.createTexture(
+                    previewId::toString,
+                    GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+                    GpuFormat.RGBA8_UNORM,
+                    image.getWidth(),
+                    image.getHeight(),
+                    1,
+                    1
+            );
+            gpuTextureView = device.createTextureView(gpuTexture);
+            GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+
+            TextureResources resources = new TextureResources(gpuTexture, gpuTextureView, sampler);
+            mc.getTextureManager().registerProvider(previewId, new ExternalTextureProvider(resources));
+        }
+        image.writeToGpuTexture(device.createCommandEncoder(), gpuTexture);
+        //? }
+    }
+
+    protected void clean() {
+        mc.getTextureManager().release(previewId);
+        //? if < 26.4 {
+        /*texture = null;
+         *///? } else {
+        if (gpuTextureView != null) {
+            gpuTextureView.close();
+            gpuTextureView = null;
+        }
+        if (gpuTexture != null) {
+            gpuTexture.close();
+            gpuTexture = null;
+        }
+        if (image != null) {
+            image.close();
+        }
+        //? }
     }
 }

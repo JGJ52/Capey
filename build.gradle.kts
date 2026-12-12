@@ -25,6 +25,18 @@ stonecutter {
     replacements.string(current.parsed >= "26.1") {
         replace("GuiGraphics", "GuiGraphicsExtractor")
     }
+    replacements.string(current.parsed >= "26.4") {
+        listOf("graphics", "guiGraphics").forEach { graphics ->
+            listOf("a", "partialTick", "delta").forEach { tick ->
+                replace(
+                    "$graphics, int mouseX, int mouseY, float $tick) {",
+                    "$graphics) { int mouseX = $graphics.mouseX(); int mouseY = $graphics.mouseY(); float $tick = $graphics.partialTicks();",
+                )
+            }
+            replace("($graphics, mouseX, mouseY, a)", "($graphics)")
+        }
+    }
+
 }
 
 fletchingTable {

@@ -6,7 +6,16 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+//? if < 26.4 {
+/*import net.minecraft.client.renderer.texture.DynamicTexture;
+ *///? } else {
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.device.GpuDevice;
+import com.mojang.renderpearl.api.textures.*;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
+//? }
 import net.minecraft.resources.*;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -55,6 +64,17 @@ public class Cape {
     public static void add(JsonObject cape) {
         all.add(cape);
     }
+
+    //? if >= 26.4 {
+    private record GpuHandle(GpuTexture texture, GpuTextureView view) {
+        void close() {
+            view.close();
+            texture.close();
+        }
+    }
+    private static final Map<Identifier, GpuHandle> gpuHandles = new ConcurrentHashMap<>();
+    //? }
+
     private static final Semaphore semaphore = new Semaphore(5);
 
     public static CompletableFuture<Boolean> createCape(String name, boolean elytra, byte[] png) {
@@ -197,8 +217,32 @@ public class Cape {
     public static Identifier loadCape(UUID cape, NativeImage image) {
         Identifier identifier = Identifier.fromNamespaceAndPath("capey", "capes/" + cape);
 
-        DynamicTexture texture = new DynamicTexture(() -> "capey:capes/" + cape, image);
+        //? if < 26.4 {
+        /*DynamicTexture texture = new DynamicTexture(() -> "capey:capes/" + cape, image);
         mc.getTextureManager().register(identifier, texture);
+        *///? } else {
+        GpuHandle old = gpuHandles.remove(identifier);
+        if (old != null) old.close();
+
+        GpuDevice device = RenderSystem.getDevice();
+        GpuTexture texture = device.createTexture(
+                identifier::toString,
+                GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+                GpuFormat.RGBA8_UNORM,
+                image.getWidth(),
+                image.getHeight(),
+                1,
+                1
+        );
+        image.writeToGpuTexture(device.createCommandEncoder(), texture);
+
+        GpuTextureView view = device.createTextureView(texture);
+        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+
+        TextureResources resources = new TextureResources(texture, view, sampler);
+        mc.getTextureManager().registerProvider(identifier, new ExternalTextureProvider(resources));
+        gpuHandles.put(identifier, new GpuHandle(texture, view));
+        //? }
 
         return identifier;
     }
@@ -258,14 +302,19 @@ public class Cape {
                 });
             }
             name = response.headers().firstValue("X-Cape-Name").orElse("");
-            elytra = response.headers().firstValue("X-Cape-Change-Elytra").map(Boolean::parseBoolean).orElse(true);
-            uploader = response.headers().firstValue("X-Capey-Uploader").map(UUID::fromString).orElse(null);
+            elytra = response.headers().firstValue("X-Cape-Change-Elytra").map(Boolean::parseBoolean).orElseThrow();
+            uploader = response.headers().firstValue("X-Capey-Uploader").map(UUID::fromString).orElseThrow();
             isLoaded = true;
         });
     }
 
     public void unload() {
+        if (identifier == null) return;
         mc.getTextureManager().release(identifier);
+        //? if >= 26.4 {
+        GpuHandle handle = gpuHandles.remove(identifier);
+        if (handle != null) handle.close();
+        //? }
     }
 
     public Supplier<PlayerSkin> fromSkin(Supplier<PlayerSkin> original) {
