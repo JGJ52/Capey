@@ -135,7 +135,12 @@ public class CapeSelectorScreen extends BetterScreen {
                 true
         );
 
-        boolean isOwn = local.getUUID().equals(selected.get().getUploader());
+        boolean isOwn;
+        try {
+            isOwn = local.getUUID().equals(selected.get().getUploader());
+        } catch (NullPointerException ignored) {
+            isOwn = false;
+        }
 
         edit = widget(
                 Button.builder(
