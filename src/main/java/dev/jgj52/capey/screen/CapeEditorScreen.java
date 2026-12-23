@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.jgj52.capey.util.Cape;
 import dev.jgj52.capey.util.Drawer;
+import dev.jgj52.capey.util.Texture;
 import dev.jgj52.screenapi.screen.BetterScreen;
 import dev.jgj52.screenapi.util.DrawHelper;
 import dev.jgj52.screenapi.widget.BoardWidget;
@@ -205,6 +206,22 @@ public class CapeEditorScreen extends BetterScreen {
             }, "board", true);
 
             board.setPixels(image.getPixels());
+            widget(
+                    Button.builder(
+                                    Component.translatable("capey.config.edit.loadely"),
+                                    button -> {
+                                        try (NativeImage elytra = Texture.getDefaultElytraTexture()) {
+                                            image.copyFrom(elytra);
+                                            board.setPixels(image.getPixels());
+                                            preview();
+                                        }
+                                    }
+                            )
+                            .bounds(width - 90, 10, 80, 20)
+                            .build(),
+                    "loadely",
+                    true
+            );
 
             colorSupply = board::color;
 

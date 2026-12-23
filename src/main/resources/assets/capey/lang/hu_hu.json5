@@ -22,8 +22,9 @@
                 "tool": {
                     ".": "Eszköz: ",
                     "PENCIL": "Ceruza",
-                    "PICKER": "Színválasztó"
-                }
+                    "PICKER": "Színválasztó",
+                },
+                "loadely": "Alap szárnyak betöltése"
             },
         },
         "message": {
