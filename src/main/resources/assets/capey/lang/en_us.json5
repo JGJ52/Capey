@@ -19,6 +19,11 @@
             },
             "edit": {
                 "save": "Save",
+                "tool": {
+                    ".": "Tool: ",
+                    "PENCIL": "Pencil",
+                    "PICKER": "Color picker"
+                }
             },
         },
         "message": {

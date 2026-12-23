@@ -18,7 +18,12 @@
                 "elytra": "Köpeny megváltoztatja az elytra textúráját: %s"
             },
             "edit": {
-                "save": "Mentés"
+                "save": "Mentés",
+                "tool": {
+                    ".": "Eszköz: ",
+                    "PENCIL": "Ceruza",
+                    "PICKER": "Színválasztó"
+                }
             },
         },
         "message": {

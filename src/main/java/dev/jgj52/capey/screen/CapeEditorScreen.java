@@ -35,11 +35,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 public class CapeEditorScreen extends BetterScreen {
     private static final Minecraft mc = Minecraft.getInstance();
     private static final Identifier previewId = Identifier.fromNamespaceAndPath("capey", "preview");
+
+    private enum Tool {
+        PENCIL,
+        PICKER;
+    }
 
     @FunctionalInterface
     public interface onSaveI {
@@ -200,16 +206,6 @@ public class CapeEditorScreen extends BetterScreen {
 
             board.setPixels(image.getPixels());
 
-            preview();
-            board.onDraw(pixel -> {
-                image.setPixel(
-                        pixel % W,
-                        pixel / W,
-                        board.color()
-                );
-                preview();
-            });
-
             colorSupply = board::color;
 
             Component componentH = Component.literal("#");
@@ -237,6 +233,33 @@ public class CapeEditorScreen extends BetterScreen {
             AtomicInteger b = new AtomicInteger(255);
 
             List<Slider> sliders = new ArrayList<>();
+
+            AtomicReference<Tool> tool = new AtomicReference<>(Tool.PENCIL);
+            preview();
+            board.onDraw(pixel -> {
+                switch (tool.get()) {
+                    case PENCIL: {
+                        board.setColor(pixel, board.color());
+                        image.setPixel(
+                                pixel % W,
+                                pixel / W,
+                                board.color()
+                        );
+                        preview();
+                        break;
+                    }
+                    case PICKER: {
+                        int h = board.getColor(pixel);
+
+                        a.set((h >> 24) & 0xFF);
+                        r.set((h >> 16) & 0xFF);
+                        g.set((h >> 8) & 0xFF);
+                        b.set(h & 0xFF);
+                        sliders.forEach(slider -> slider.setValue((double) slider.integer().get() / 255));
+                        break;
+                    }
+                }
+            });
 
             int i = -1;
             for (AtomicInteger integer : List.of(a, r, g, b)) {
@@ -285,6 +308,20 @@ public class CapeEditorScreen extends BetterScreen {
                     }
                 }));
             }
+            widget(
+                    Button.builder(
+                                    Component.translatable("capey.config.edit.tool")
+                                            .append(Component.translatable("capey.config.edit.tool." + tool.get().name())),
+                                    button -> {
+                                        tool.set(Tool.values()[(tool.get().ordinal() + 1) % Tool.values().length]);
+                                        button.setMessage(
+                                                Component.translatable("capey.config.edit.tool")
+                                                    .append(Component.translatable("capey.config.edit.tool." + tool.get().name()))
+                                        );
+                                    })
+                                    .bounds(10, 40 + font.lineHeight * 12, 88, font.lineHeight + 4)
+                                    .build()
+            );
             hex.setResponder(s -> {
                 if (!hex.isFocused()) return;
                 int h;
