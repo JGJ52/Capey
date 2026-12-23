@@ -19,6 +19,12 @@
             },
             "edit": {
                 "save": "Save",
+                "tool": {
+                    ".": "Tool: ",
+                    "PENCIL": "Pencil",
+                    "PICKER": "Color picker"
+                },
+                "loadely": "Load default elytra",
             },
         },
         "message": {
