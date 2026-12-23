@@ -23,8 +23,7 @@ public class ConnectionMixin {
             Connection connection = (Connection) (Object) this;
 
             if (connection.getRemoteAddress() instanceof InetSocketAddress addr) {
-                String host = "home.jgj52.dev.";
-                if (addr.getHostName().equals(host) && addr.getPort() == 61250) {
+                if (addr.getHostName().endsWith("capey.app")) {
                     String reasonS = reason.getString();
                     String[] split = reasonS.split("\\$");
 
