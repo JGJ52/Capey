@@ -120,6 +120,35 @@ public class Cape {
             return false;
         }, fetcher);
     }
+    public static CompletableFuture<Boolean> stealCape(UUID cape) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                semaphore.acquire();
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(new URI("https://api.capey.app/v1/cape/" + cape))
+                        .PUT(HttpRequest.BodyPublishers.noBody())
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                Player.getToken()
+                        )
+                        .build();
+
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+                if (response.statusCode() != 200) {
+                    System.out.println(response.statusCode());
+                    System.out.println(response.body());
+                } else {
+                    return true;
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            } finally {
+                semaphore.release();
+            }
+            return false;
+        }, fetcher);
+    }
     public static CompletableFuture<HttpResponse<byte[]>> fetchCape(UUID cape, Map<String, String> headers) {
         return CompletableFuture.supplyAsync(() -> {
             try {

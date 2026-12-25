@@ -5,7 +5,6 @@ import dev.jgj52.capey.util.Cape;
 import dev.jgj52.capey.util.Drawer;
 import dev.jgj52.capey.util.Player;
 import dev.jgj52.screenapi.screen.BetterScreen;
-import dev.jgj52.screenapi.version.VWidget;
 import dev.jgj52.screenapi.widget.PlayerWithCapeWidget;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -26,10 +25,10 @@ import java.util.function.Supplier;
 import static dev.jgj52.screenapi.version.VScreen.setScreen;
 import static dev.jgj52.screenapi.version.VWidget.setVisible;
 
-public class CapeSelectorScreen extends BetterScreen {
+public abstract class CapeSelectorScreen extends BetterScreen {
     private static final Minecraft mc = Minecraft.getInstance();
 
-    public static onClickI selectCape = (Player player, Cape cape, boolean background, Button edit, Button delete, MouseButtonEvent event, boolean doubleClick) -> {
+    public static onClickI selectCape = (Player player, Cape cape, boolean background, Button edit, Button delete, Button steal, MouseButtonEvent event, boolean doubleClick) -> {
         String nowUUID = player.getUUID().toString();
         String capeUUID = cape.getUUID().toString();
         if (background) {
@@ -45,11 +44,12 @@ public class CapeSelectorScreen extends BetterScreen {
         boolean isOwn = player.getUUID().equals(cape.getUploader()) && !background;
         if (edit != null) setVisible(edit, isOwn);
         if (delete != null) setVisible(delete, isOwn);
+        if (steal != null) setVisible(steal, !isOwn);
     };
 
     @FunctionalInterface
     public interface onClickI {
-        void accept(Player player, Cape cape, boolean background, Button edit, Button delete, MouseButtonEvent event, boolean doubleClick);
+        void accept(Player player, Cape cape, boolean background, Button edit, Button delete, Button steal, MouseButtonEvent event, boolean doubleClick);
     }
 
     private final Player local;
@@ -63,11 +63,14 @@ public class CapeSelectorScreen extends BetterScreen {
 
     private Button edit;
     private Button delete;
+    private Button steal;
 
     @Override
     protected int getScrollSpeed() {
         return 30;
     }
+
+    protected abstract void reOpen();
 
     @Override
     public void render(@NotNull GuiGraphicsExtractor graphics) { int mouseX = graphics.mouseX(); int mouseY = graphics.mouseY(); float a = graphics.partialTicks();
@@ -110,7 +113,7 @@ public class CapeSelectorScreen extends BetterScreen {
 
                 @Override
                 public void onClick(@NotNull MouseButtonEvent event, boolean doubleClick) {
-                    onClickE.accept(local, cape, background(), edit, delete, event, doubleClick);
+                    onClickE.accept(local, cape, background(), edit, delete, steal, event, doubleClick);
                 }
             }));
             Component name = Component.literal(cape.getName());
@@ -187,5 +190,28 @@ public class CapeSelectorScreen extends BetterScreen {
                         .build()
         );
         setVisible(delete, isOwn);
+
+        steal = widget(
+                Button.builder(
+                                Component.translatable("capey.config.steal"),
+                                button -> {
+                                    Cape current = selected.get();
+                                    if (current == null) return;
+
+                                    UUID nowUUID = Player.getCurrentUUID();
+                                    if (nowUUID.equals(current.getUploader())) return;
+
+                                    Cape.stealCape(current.getUUID()).thenAccept(success -> {
+                                        if (success) {
+                                            Cape.all(true);
+                                            mc.execute(this::reOpen);
+                                        }
+                                    });
+                                }
+                        )
+                        .bounds(10, height - 30, 120, 20)
+                        .build()
+        );
+        setVisible(steal, !isOwn);
     }
 }
