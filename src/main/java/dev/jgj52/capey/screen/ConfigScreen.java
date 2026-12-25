@@ -29,12 +29,17 @@ public class ConfigScreen extends CapeSelectorScreen {
     }
 
     @Override
+    protected void reOpen() {
+        setScreen(new ConfigScreen(parent));
+    }
+
+    @Override
     protected void createWidgets(Font font) {
         super.createWidgets(font);
         widget(
                 Button.builder(
                                 Component.translatable("capey.config.main.reload"),
-                                button -> CompletableFuture.supplyAsync(() -> Cape.all(true)).thenAccept(capes -> setScreen(new ConfigScreen(parent)))
+                                button -> CompletableFuture.supplyAsync(() -> Cape.all(true)).thenAccept(capes -> reOpen())
                         )
                         .bounds(10, 40, 80, 20)
                         .build(),

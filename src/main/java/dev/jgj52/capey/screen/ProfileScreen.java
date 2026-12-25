@@ -40,6 +40,11 @@ public class ProfileScreen extends CapeSelectorScreen {
     public static int used = 0;
 
     @Override
+    protected void reOpen() {
+        setScreen(new ProfileScreen(parent, player));
+    }
+
+    @Override
     protected void createWidgets(Font font) {
         super.createWidgets(font);
         Player cplayer = Player.of(player.id());

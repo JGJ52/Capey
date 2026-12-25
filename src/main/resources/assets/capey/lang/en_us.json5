@@ -26,6 +26,7 @@
                 },
                 "loadely": "Load default elytra",
             },
+            "steal": "Steal selected cape"
         },
         "message": {
             "token": {
